@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAP S/4HANA 共同科目 24題隨機測驗</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: "Microsoft JhengHei", sans-serif; background: linear-gradient(135deg, #0f172a 0%, #1e40af 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; color: #1e293b; }
+        .container { background: white; border-radius: 15px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4); max-width: 850px; width: 100%; padding: 40px; }
+        .setup-view { text-align: center; }
+        .setup-view h1 { color: #1e40af; margin-bottom: 10px; }
+        .setup-view p { color: #64748b; margin-bottom: 30px; }
+        .header { text-align: center; margin-bottom: 25px; border-bottom: 2px solid #f1f5f9; padding-bottom: 15px; }
+        .title { font-size: 22px; color: #1e40af; font-weight: bold; }
+        .progress-bar-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 5px; overflow: hidden; margin-top: 10px; }
+        .progress-bar { height: 100%; background: #3b82f6; width: 0%; transition: width 0.3s; }
+        .question-text { font-size: 18px; font-weight: 600; line-height: 1.6; margin-bottom: 20px; min-height: 60px; }
+        .options { display: grid; gap: 12px; }
+        .option { padding: 14px; border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; }
+        .option:hover:not(.disabled) { border-color: #3b82f6; background: #eff6ff; }
+        .option.correct { background: #dcfce7; border-color: #22c55e; }
+        .option.wrong { background: #fef2f2; border-color: #ef4444; }
+        .option.disabled { cursor: default; }
+        .option-label { font-weight: bold; margin-right: 12px; color: #3b82f6; }
+        .hint-box { margin-top: 20px; padding: 15px; background: #fffbeb; border-left: 5px solid #f59e0b; border-radius: 5px; font-size: 14px; }
+        .controls { display: flex; justify-content: space-between; margin-top: 30px; }
+        .btn { padding: 12px 28px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; transition: 0.2s; font-size: 16px; }
+        .btn-primary { background: #1e40af; color: white; }
+        .btn-primary:hover { background: #1e3a8a; }
+        .btn-hint { background: #f8fafc; border: 1px solid #cbd5e1; }
+        .hidden { display: none !important; }
+        #resultView { text-align: center; }
+        .wrong-answers-section { margin-top: 40px; text-align: left; border-top: 2px dashed #e2e8f0; padding-top: 20px; max-height: 500px; overflow-y: auto; }
+        .wrong-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 15px; margin-bottom: 15px; }
+        .wrong-q { font-weight: bold; color: #1e293b; margin-bottom: 8px; display: block; }
+        .answer-diff { font-size: 14px; margin-bottom: 8px; line-height: 1.6; }
+        .your-ans { color: #ef4444; display: block; margin-bottom: 4px; }
+        .correct-ans { color: #22c55e; font-weight: bold; display: block; }
+        .wrong-hint { font-size: 13px; color: #64748b; background: #fffbeb; padding: 10px; border-radius: 5px; margin-top: 8px; border: 1px solid #fed7aa; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="setupView" class="setup-view">
+        <h1>S/4HANA 共同科目隨機測驗</h1>
+        <p>題目與選項順序將隨機打亂，共計 24 題：</p>
+        <button class="btn btn-primary" onclick="startQuiz()">🏆 開始隨機測驗 (24題)</button>
+    </div>
+
+    <div id="quizView" class="hidden">
+        <div class="header">
+            <div class="title" id="quizTitle">隨機模擬中...</div>
+            <div style="margin-top:10px;">
+                <span id="progressText">第 1 題 / 共 24 題</span>
+                <div class="progress-bar-bg"><div class="progress-bar" id="progressBar"></div></div>
+            </div>
+        </div>
+        <div class="question-section">
+            <div id="questionText" class="question-text"></div>
+            <div id="optionsContainer" class="options"></div>
+        </div>
+        <div id="hintBox" class="hint-box hidden">
+            <strong>💡 考點解析：</strong> <span id="hintContent"></span>
+        </div>
+        <div class="controls">
+            <button class="btn btn-hint" onclick="toggleHint()">顯示解析</button>
+            <button class="btn btn-primary" id="nextBtn" onclick="handleNext()">下一題</button>
+        </div>
+    </div>
+
+    <div id="resultView" class="hidden">
+        <h1 style="color: #1e40af;">測驗完成！</h1>
+        <div style="font-size: 64px; font-weight: bold; margin: 10px 0; color: #1e40af;" id="finalScore">0%</div>
+        <p id="resultDetail" style="font-size: 18px; color: #64748b; margin-bottom: 20px;"></p>
+        <div id="wrongAnswersList" class="wrong-answers-section">
+            <h3 style="margin-bottom: 15px; color: #1e293b;">❌ 錯題分析 (避免重複背誦)</h3>
+            <div id="wrongItemsContainer"></div>
+        </div>
+        <button class="btn btn-primary" style="margin-top: 30px;" onclick="location.reload()">再測一次 (重新隨機)</button>
+    </div>
+</div>
+
+<script>
+    const rawQuestions = [
+        {q: "在SAP S/4HANA平台中, 針對內部部署(On-Premise)的描述哪些是正確的？(1) SAP提供系統維運 (2) 用戶自行管理資料 (3) 每季自動版本更新 (4) 較少的更新周期", o: ["(1)(2)", "(2)(4)", "(1)(3)", "(1)(4)"], a: "(2)(4)", h: "On-Premise 特色是企業私自控管數據且更新頻率較雲端版本低。"},
+        {q: "在SAP ERP的版本演化, 若依時序排列, 應該是？ (1) R/2 (2) ERP ECC (3) S/4HANA (4) R/3", o: ["1,4,2,3", "4,1,2,3", "4,3,2,1", "1,2,3,4"], a: "1,4,2,3", h: "演進順序為：R/2 -> R/3 -> ERP ECC -> S/4HANA。"},
+        {q: "在SAP ERP的操作中, 若忘記供應商建檔(Create a Vendor)的功能表位置, 可利用哪個 T-CODE 找出來？", o: ["SAP_SEARCH_MENU", "SEARCH_MENU_SAP", "SEARCH_SAP_MENU", "SAP_MENU_SEARCH"], a: "SEARCH_SAP_MENU", h: "使用 SEARCH_SAP_MENU 可以根據關鍵字搜尋功能路徑。"},
+        {q: "在SAP S/4HANA 開發應用程式, 必須具備何種關鍵IT設備？", o: ["大量的記憶體(Large memory)", "移動裝置(Mobile devices)", "快速的硬碟(Fast harddisk)", "快速的無線網路"], a: "大量的記憶體(Large memory)", h: "S/4HANA 運行於 HANA 記憶體資料庫，極度依賴大量記憶體。"},
+        {q: "在SAP ERP的資料型態中, 何者不屬於主數據(Master Data)？", o: ["工作中心(Work Center)", "固定資產(Asset)", "會計科目(G/L accounts)", "產品別(Division)"], a: "產品別(Division)", h: "產品別(Division)屬於組織架構(Organizational Data)。"},
+        {q: "在SAP ERP的資料型態中, 銷售通路(Distribution Channel)屬於哪一種？", o: ["組織架構(Organizational Data)", "主數據(Master Data)", "交易數據(Transaction Data)", "計畫訂單(Planned Order)"], a: "組織架構(Organizational Data)", h: "銷售通路是定義銷售區域的基礎，屬於組織架構。"},
+        {q: "在SAP ERP的資料型態中, 報價單(Quotation)屬於哪一種？", o: ["組織架構", "主數據", "交易數據(Transaction Data)", "計畫訂單"], a: "交易數據(Transaction Data)", h: "報價單是日常業務執行的記錄，屬於交易數據。"},
+        {q: "在SAP ERP的操作畫面，各種語言介面，若要選擇繁體中文，應該選擇？", o: ["TW", "ZF", "ZH", "CN"], a: "ZF", h: "SAP 中 ZF 代表繁體中文。"},
+        {q: "SAP S/4HANA 版本，能與許多雲端應用程式無縫整合，但不包含下列哪一項？", o: ["SAP Ariba", "SAP Concur", "LinkedIn", "SAP Fieldglass"], a: "LinkedIn", h: "LinkedIn 為外部社交平台。"},
+        {q: "在SAP S/4HANA 平台中，提供許多的模組，其中與人資相關的模組是？", o: ["HCM", "EAM", "CS", "PS"], a: "HCM", h: "HCM (Human Capital Management) 為人資管理模組。"},
+        {q: "SAP S/4HANA 版本，能與許多雲端應用程式無縫整合，但不包含下那一項？", o: ["NetSuite", "SAP Ariba", "SAP Concur", "SAP Hybris"], a: "NetSuite", h: "NetSuite 為 Oracle 旗下產品。"},
+        {q: "為何在SAP S/4HANA 版本, 許多應用程式(application code)必須重寫(re-written)？", o: ["因為ABAP代碼無法在S/4HANA使用", "因為要讓確保在S/4HANA的效能得以發揮", "因為只能用JAVA開發", "因為架構比較複雜"], a: "因為要讓確保在S/4HANA的效能得以發揮", h: "需優化代碼以適應 HANA 記憶體運算特性。"},
+        {q: "何者不是組織數據(Organizational Data)？", o: ["公司代碼", "銷售組織", "銷售通路", "訂單"], a: "訂單", h: "訂單屬於交易數據。"},
+        {q: "請由上到下排列出組織架構：(1)公司代碼 (2)用戶端 (3)產品別 (4)銷售通路 (5)銷售組織", o: ["1,2,4,5,3", "1,2,5,4,3", "2,1,4,5,3", "2,1,5,4,3"], a: "2,1,5,4,3", h: "順序：Client -> Company Code -> Sales Org -> Dist. Ch -> Division。"},
+        {q: "SAP S/4HANA的雲端產品中, 何者主要是用來提供與銷售市場相關的整合解決方案？", o: ["ARIBA", "FIELDGLASS", "CONCUR", "HYBRIS"], a: "HYBRIS", h: "Hybris (Commerce) 負責電子商務與市場銷售。"},
+        {q: "何者不是 SAP S/4HANA 本地端(On-Premise)的特性？", o: ["自行佈署控管和維護", "較少更新頻率", "主機硬體建置在公司外部", "能私自控制數據"], a: "主機硬體建置在公司外部", h: "本地端主機通常位於公司內部。"},
+        {q: "針對 SAP S/4HANA 的描述何者為非？", o: ["採用第三正規化", "單一數據來源", "無須儲存冗餘資料", "資料彙集和分析處理速度加快"], a: "採用第三正規化", h: "HANA 使用簡化的扁平化結構，減少過度正規化。"},
+        {q: "在SAP FIORI 介面中, 何者是通過導覽方式去存取任務, 如: 創建、修改或展示流程？", o: ["交易類 Apps (Transactional)", "應用類 Apps", "報表類 Apps", "系統類 Apps"], a: "交易類 Apps (Transactional)", h: "用於處理具體業務交易步驟。"},
+        {q: "在 Logistics 下查詢不到哪個模組？", o: ["SD 模組", "MM 模組", "PP 模組", "FI 模組"], a: "FI 模組", h: "FI 隸屬財務模組分類。"},
+        {q: "關於 T-Code 的使用描述何者為非？", o: ["/O 加 T-Code 直接開啟新視窗", "/N 加 T-Code 會先關閉原視窗後再開啟", "/NEX 為強制退出系統", "在某視窗功能開啟下, 可以直接輸入 T-Code"], a: "在某視窗功能開啟下, 可以直接輸入 T-Code", h: "功能視窗中需加上 /n 或 /o 方可跳轉。"},
+        {q: "何者無法在 SAP GUI Options 上設定？", o: ["設定字體大小", "設定字型", "設定小數點格式", "設定下拉式選單的排序"], a: "設定小數點格式", h: "小數點與日期格式在使用者設定(SU3)中修改。"},
+        {q: "何者為買賣業主要的物料分類方式？", o: ["貿易品 (HAWA)", "原物料 (ROH)", "半成品 (HALB)", "成品 (FERT)"], a: "貿易品 (HAWA)", h: "買賣業主要購入貿易品轉售。"},
+        {q: "何者為 SAP 組織架構中的最高層級, 通常整個組織只會有一個？", o: ["用戶端(Client)", "公司代碼", "公司群組", "營運考量"], a: "用戶端(Client)", h: "Client 是 SAP 最高邏輯單位。"},
+        {q: "在 SAP 組織架構中, 何者為用來負責銷售某些產品或服務的組織單位？", o: ["銷售組織 (Sales organization)", "銷售通路", "產品別", "銷售區域"], a: "銷售組織 (Sales organization)", h: "銷售組織負責分配產品與負責合約法律。"}
+    ];
+
+    let quizData = [];
+    let currentIdx = 0;
+    let userAnswers = [];
+    let correctCount = 0;
+
+    // 洗牌演算法
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    function startQuiz() {
+        // 1. 題目隨機化
+        let shuffledList = shuffle([...rawQuestions]);
+        
+        // 2. 選項也隨機化
+        quizData = shuffledList.map(item => {
+            const originalCorrectText = item.a;
+            const shuffledOptions = shuffle([...item.o]);
+            const newAnswerIndex = shuffledOptions.indexOf(originalCorrectText);
+            return {
+                q: item.q,
+                o: shuffledOptions,
+                a: newAnswerIndex,
+                h: item.h
+            };
+        });
+
+        document.getElementById('setupView').classList.add('hidden');
+        document.getElementById('quizView').classList.remove('hidden');
+        document.getElementById('quizTitle').textContent = "共同科目隨機模擬測驗";
+        
+        currentIdx = 0;
+        userAnswers = new Array(quizData.length).fill(null);
+        correctCount = 0;
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = quizData[currentIdx];
+        document.getElementById('progressText').textContent = `第 ${currentIdx + 1} 題 / 共 ${quizData.length} 題`;
+        document.getElementById('progressBar').style.width = `${((currentIdx + 1) / quizData.length) * 100}%`;
+        document.getElementById('questionText').textContent = q.q;
+        document.getElementById('hintContent').textContent = q.h;
+        document.getElementById('hintBox').classList.add('hidden');
+
+        const container = document.getElementById('optionsContainer');
+        container.innerHTML = '';
+        const labels = ['A', 'B', 'C', 'D'];
+
+        q.o.forEach((opt, i) => {
+            const div = document.createElement('div');
+            div.className = 'option';
+            if (userAnswers[currentIdx] !== null) {
+                div.classList.add('disabled');
+                if (i === q.a) div.classList.add('correct');
+                if (i === userAnswers[currentIdx] && i !== q.a) div.classList.add('wrong');
+            } else {
+                div.onclick = function() { selectOption(i); };
+            }
+            div.innerHTML = `<span class="option-label">${labels[i]}.</span> ${opt}`;
+            container.appendChild(div);
+        });
+
+        document.getElementById('nextBtn').textContent = (currentIdx === quizData.length - 1) ? '查看結果' : '下一題';
+    }
+
+    function selectOption(i) {
+        if (userAnswers[currentIdx] !== null) return;
+        userAnswers[currentIdx] = i;
+        if (i === quizData[currentIdx].a) correctCount++;
+        showQuestion();
+    }
+
+    function toggleHint() {
+        document.getElementById('hintBox').classList.toggle('hidden');
+    }
+
+    function handleNext() {
+        if (userAnswers[currentIdx] === null) {
+            alert('請選擇一個答案再繼續！');
+            return;
+        }
+        if (currentIdx < quizData.length - 1) {
+            currentIdx++;
+            showQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quizView').classList.add('hidden');
+        document.getElementById('resultView').classList.remove('hidden');
+        
+        const score = Math.round((correctCount / quizData.length) * 100);
+        document.getElementById('finalScore').textContent = `${score}%`;
+        document.getElementById('resultDetail').textContent = `本次測驗共 ${quizData.length} 題，您答對了 ${correctCount} 題。`;
+
+        const wrongItemsContainer = document.getElementById('wrongItemsContainer');
+        wrongItemsContainer.innerHTML = '';
+        const labels = ['A', 'B', 'C', 'D'];
+        let hasWrong = false;
+
+        quizData.forEach((q, index) => {
+            if (userAnswers[index] !== q.a) {
+                hasWrong = true;
+                const item = document.createElement('div');
+                item.className = 'wrong-item';
+                item.innerHTML = `
+                    <span class="wrong-q">${q.q}</span>
+                    <div class="answer-diff">
+                        <span class="your-ans">❌ 你的選擇：(${labels[userAnswers[index]]}) ${q.o[userAnswers[index]]}</span>
+                        <span class="correct-ans">✅ 正確解答：(${labels[q.a]}) ${q.o[q.a]}</span>
+                    </div>
+                    <div class="wrong-hint"><strong>💡 解析：</strong>${q.h}</div>
+                `;
+                wrongItemsContainer.appendChild(item);
+            }
+        });
+
+        if (!hasWrong) {
+            wrongItemsContainer.innerHTML = '<p style="color: #22c55e; font-weight: bold; text-align: center; padding: 20px;">🎉 完美表現！您已經徹底掌握所有題目！</p>';
+        }
+    }
+</script>
+
+</body>
+</html>
